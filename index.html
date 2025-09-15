@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Reservas - SCRUM</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        h1, h2 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .filtros {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #e8f4fd;
+            border-radius: 5px;
+        }
+        
+        select, button {
+            padding: 8px 12px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        button {
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background-color: #0056b3;
+        }
+        
+        .sala {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+        
+        .sala.disponivel {
+            border-left: 4px solid #28a745;
+        }
+        
+        .sala.ocupada {
+            border-left: 4px solid #dc3545;
+            background-color: #f8d7da;
+        }
+        
+        .sala-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .reserva-form {
+            background-color: #fff3cd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .reserva-form.ativa {
+            display: block;
+        }
+        
+        input[type="datetime-local"], input[type="text"] {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin: 5px;
+            width: 200px;
+        }
+        
+        .status {
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 3px;
+        }
+        
+        .disponivel-status {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .ocupada-status {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .minhas-reservas {
+            background-color: #d1ecf1;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        
+        .reserva-item {
+            background: white;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            border-left: 3px solid #007bff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏢 Sistema de Reservas de Salas</h1>
+        <p><strong>Sprint 1:</strong> US01 (Ver salas) + US03 (Reservar sala)</p>
+    </div>
+
+    <!-- US01: Ver lista de salas disponíveis -->
+    <div class="container">
+        <h2>📋 US01 - Catálogo de Salas</h2>
+        
+        <div class="filtros">
+            <strong>Filtrar por capacidade:</strong>
+            <select id="filtroCapacidade">
+                <option value="todas">Todas as salas</option>
+                <option value="pequena">Até 10 pessoas</option>
+                <option value="media">11-20 pessoas</option>
+                <option value="grande">Mais de 20 pessoas</option>
+            </select>
+            <button onclick="filtrarSalas()">Filtrar</button>
+        </div>
+
+        <div id="listaSalas">
+            <!-- Salas serão carregadas aqui pelo JavaScript -->
+        </div>
+    </div>
+
+    <!-- US03: Reservar sala -->
+    <div class="container">
+        <div class="minhas-reservas">
+            <h3>📅 Minhas Reservas</h3>
+            <div id="minhasReservas">
+                <p>Nenhuma reserva encontrada.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dados das salas (simulando banco de dados)
+        let salas = [
+            {id: 1, nome: "Sala A1", capacidade: 8, status: "disponivel", equipamentos: "Projetor"},
+            {id: 2, nome: "Sala B2", capacidade: 15, status: "disponivel", equipamentos: "TV, Quadro"},
+            {id: 3, nome: "Sala C3", capacidade: 25, status: "ocupada", equipamentos: "Projetor, Som"},
+            {id: 4, nome: "Sala D4", capacidade: 12, status: "disponivel", equipamentos: "Computador"},
+            {id: 5, nome: "Auditório", capacidade: 50, status: "disponivel", equipamentos: "Som, Projetor, Microfone"}
+        ];
+
+        // Array para armazenar reservas
+        let reservas = [];
+
+        // US01: Carregar e exibir salas
+        function carregarSalas() {
+            const container = document.getElementById('listaSalas');
+            container.innerHTML = '';
+
+            salas.forEach(sala => {
+                const salaDiv = document.createElement('div');
+                salaDiv.className = `sala ${sala.status}`;
+                
+                salaDiv.innerHTML = `
+                    <div class="sala-info">
+                        <div>
+                            <strong>${sala.nome}</strong><br>
+                            Capacidade: ${sala.capacidade} pessoas<br>
+                            Equipamentos: ${sala.equipamentos}
+                        </div>
+                        <div>
+                            <span class="status ${sala.status}-status">
+                                ${sala.status === 'disponivel' ? 'DISPONÍVEL' : 'OCUPADA'}
+                            </span>
+                            ${sala.status === 'disponivel' ? 
+                                `<button onclick="mostrarFormReserva(${sala.id})">Reservar</button>` : 
+                                ''
+                            }
+                        </div>
+                    </div>
+                    
+                    <div id="form-${sala.id}" class="reserva-form">
+                        <h4>US03 - Reservar ${sala.nome}</h4>
+                        <input type="text" id="nome-${sala.id}" placeholder="Seu nome" required>
+                        <input type="datetime-local" id="inicio-${sala.id}" required>
+                        <input type="datetime-local" id="fim-${sala.id}" required>
+                        <button onclick="fazerReserva(${sala.id})">Confirmar Reserva</button>
+                        <button onclick="cancelarReserva(${sala.id})" style="background-color: #6c757d;">Cancelar</button>
+                    </div>
+                `;
+                
+                container.appendChild(salaDiv);
+            });
+        }
+
+        // Filtrar salas por capacidade
+        function filtrarSalas() {
+            const filtro = document.getElementById('filtroCapacidade').value;
+            const container = document.getElementById('listaSalas');
+            
+            let salasFiltradas = salas;
+            
+            if (filtro === 'pequena') {
+                salasFiltradas = salas.filter(sala => sala.capacidade <= 10);
+            } else if (filtro === 'media') {
+                salasFiltradas = salas.filter(sala => sala.capacidade >= 11 && sala.capacidade <= 20);
+            } else if (filtro === 'grande') {
+                salasFiltradas = salas.filter(sala => sala.capacidade > 20);
+            }
+            
+            container.innerHTML = '';
+            salasFiltradas.forEach(sala => {
+                const salaDiv = document.createElement('div');
+                salaDiv.className = `sala ${sala.status}`;
+                
+                salaDiv.innerHTML = `
+                    <div class="sala-info">
+                        <div>
+                            <strong>${sala.nome}</strong><br>
+                            Capacidade: ${sala.capacidade} pessoas<br>
+                            Equipamentos: ${sala.equipamentos}
+                        </div>
+                        <div>
+                            <span class="status ${sala.status}-status">
+                                ${sala.status === 'disponivel' ? 'DISPONÍVEL' : 'OCUPADA'}
+                            </span>
+                            ${sala.status === 'disponivel' ? 
+                                `<button onclick="mostrarFormReserva(${sala.id})">Reservar</button>` : 
+                                ''
+                            }
+                        </div>
+                    </div>
+                    
+                    <div id="form-${sala.id}" class="reserva-form">
+                        <h4>US03 - Reservar ${sala.nome}</h4>
+                        <input type="text" id="nome-${sala.id}" placeholder="Seu nome" required>
+                        <input type="datetime-local" id="inicio-${sala.id}" required>
+                        <input type="datetime-local" id="fim-${sala.id}" required>
+                        <button onclick="fazerReserva(${sala.id})">Confirmar Reserva</button>
+                        <button onclick="cancelarReserva(${sala.id})" style="background-color: #6c757d;">Cancelar</button>
+                    </div>
+                `;
+                
+                container.appendChild(salaDiv);
+            });
+        }
+
+        // US03: Mostrar formulário de reserva
+        function mostrarFormReserva(salaId) {
+            // Esconder todos os formulários
+            document.querySelectorAll('.reserva-form').forEach(form => {
+                form.classList.remove('ativa');
+            });
+            
+            // Mostrar formulário da sala selecionada
+            document.getElementById(`form-${salaId}`).classList.add('ativa');
+        }
+
+        // US03: Fazer reserva
+        function fazerReserva(salaId) {
+            const nome = document.getElementById(`nome-${salaId}`).value;
+            const inicio = document.getElementById(`inicio-${salaId}`).value;
+            const fim = document.getElementById(`fim-${salaId}`).value;
+            
+            if (!nome || !inicio || !fim) {
+                alert('Preencha todos os campos!');
+                return;
+            }
+            
+            const sala = salas.find(s => s.id === salaId);
+            
+            // Criar reserva
+            const reserva = {
+                id: Date.now(),
+                salaId: salaId,
+                salaNome: sala.nome,
+                nome: nome,
+                inicio: new Date(inicio).toLocaleString('pt-BR'),
+                fim: new Date(fim).toLocaleString('pt-BR')
+            };
+            
+            reservas.push(reserva);
+            
+            // Atualizar status da sala
+            sala.status = 'ocupada';
+            
+            alert(`Reserva confirmada!\nSala: ${sala.nome}\nPara: ${nome}`);
+            
+            // Atualizar interface
+            carregarSalas();
+            atualizarMinhasReservas();
+        }
+
+        // Cancelar formulário de reserva
+        function cancelarReserva(salaId) {
+            document.getElementById(`form-${salaId}`).classList.remove('ativa');
+        }
+
+        // Atualizar lista de reservas
+        function atualizarMinhasReservas() {
+            const container = document.getElementById('minhasReservas');
+            
+            if (reservas.length === 0) {
+                container.innerHTML = '<p>Nenhuma reserva encontrada.</p>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            reservas.forEach(reserva => {
+                const reservaDiv = document.createElement('div');
+                reservaDiv.className = 'reserva-item';
+                reservaDiv.innerHTML = `
+                    <strong>${reserva.salaNome}</strong><br>
+                    Reservado por: ${reserva.nome}<br>
+                    De: ${reserva.inicio} até ${reserva.fim}
+                `;
+                container.appendChild(reservaDiv);
+            });
+        }
+
+        // Carregar salas ao iniciar
+        carregarSalas();
+    </script>
+</body>
+</html>
